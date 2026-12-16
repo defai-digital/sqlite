@@ -2207,17 +2207,24 @@ int sqlite3_create_function16(
   void (*xStep)(sqlite3_context*,int,sqlite3_value**),
   void (*xFinal)(sqlite3_context*)
 ){
-  int rc;
+  int rc = SQLITE_OK;
   char *zFunc8;
 
+  if( zFunctionName==0 ) return SQLITE_MISUSE_BKPT;
 #ifdef SQLITE_ENABLE_API_ARMOR
-  if( !sqlite3SafetyCheckOk(db) || zFunctionName==0 ) return SQLITE_MISUSE_BKPT;
+  if( !sqlite3SafetyCheckOk(db) ) return SQLITE_MISUSE_BKPT;
 #endif
   sqlite3_mutex_enter(db->mutex);
   assert( !db->mallocFailed );
   zFunc8 = sqlite3Utf16to8(db, zFunctionName, -1, SQLITE_UTF16NATIVE);
-  rc = sqlite3CreateFunc(db, zFunc8, nArg, eTextRep, p, xSFunc,xStep,xFinal,0,0,0);
-  sqlite3DbFree(db, zFunc8);
+  if( zFunc8 ){
+    rc = sqlite3CreateFunc(db, zFunc8, nArg, eTextRep, p,
+                           xSFunc, xStep, xFinal, 0, 0, 0);
+    sqlite3DbFree(db, zFunc8);
+  }else if( !db->mallocFailed ){
+    sqlite3Error(db, SQLITE_TOOBIG);
+    rc = SQLITE_TOOBIG;
+  }
   rc = sqlite3ApiExit(db, rc);
   sqlite3_mutex_leave(db->mutex);
   return rc;
@@ -3863,8 +3870,9 @@ int sqlite3_create_collation16(
   int rc = SQLITE_OK;
   char *zName8;
 
+  if( zName==0 ) return SQLITE_MISUSE_BKPT;
 #ifdef SQLITE_ENABLE_API_ARMOR
-  if( !sqlite3SafetyCheckOk(db) || zName==0 ) return SQLITE_MISUSE_BKPT;
+  if( !sqlite3SafetyCheckOk(db) ) return SQLITE_MISUSE_BKPT;
 #endif
   sqlite3_mutex_enter(db->mutex);
   assert( !db->mallocFailed );
@@ -3872,6 +3880,9 @@ int sqlite3_create_collation16(
   if( zName8 ){
     rc = createCollation(db, zName8, (u8)enc, pCtx, xCompare, 0);
     sqlite3DbFree(db, zName8);
+  }else if( !db->mallocFailed ){
+    sqlite3Error(db, SQLITE_TOOBIG);
+    rc = SQLITE_TOOBIG;
   }
   rc = sqlite3ApiExit(db, rc);
   sqlite3_mutex_leave(db->mutex);
