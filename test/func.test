@@ -78,8 +78,22 @@ do_execsql_test func-1.9 {
   WITH c(x) AS (VALUES(char(350,351,352,353,354)))
   SELECT length(x), octet_length(x) FROM c;
 } {5 10}
-
-
+do_execsql_test func-1.10 {
+  SELECT length(''), length('abcdefg'), length('abcdefgh'),
+         length('abcdefghi'), length('abcdefghijklmnop');
+} {0 7 8 9 16}
+do_execsql_test func-1.11 {
+  SELECT length('abcdefg' || char(0) || 'past nul'),
+         length('abcdefgh' || char(0) || 'past nul'),
+         length('abcdefg' || char(233) || 'abcdefg'),
+         length('abcdefgh' || char(128512) || 'abcdefgh');
+} {7 8 15 17}
+if {$isutf16==0} {
+  do_execsql_test func-1.12 {
+    SELECT length(CAST(x'6162636465666768808069' AS TEXT)),
+           length(CAST(x'6162636465666768e9808069' AS TEXT));
+  } {10 10}
+}
 
 # Check out the substr() function
 #

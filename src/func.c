@@ -110,6 +110,14 @@ static void subtypeFunc(
   sqlite3_result_int(context, sqlite3_value_subtype(argv[0]));
 }
 
+/* Return true if any of the eight bytes in word is NUL or non-ASCII. */
+static SQLITE_INLINE int containsNulOrNonAscii(u64 word){
+  const u64 byteOnes = UINT64_C(0x0101010101010101);
+  const u64 byteHighBits = UINT64_C(0x8080808080808080);
+  /* NUL causes a borrow into a high bit; non-ASCII already has one set. */
+  return ((word | (word - byteOnes)) & byteHighBits)!=0;
+}
+
 /*
 ** Implementation of the length() function
 */
@@ -130,8 +138,21 @@ static void lengthFunc(
     case SQLITE_TEXT: {
       const unsigned char *z = sqlite3_value_text(argv[0]);
       const unsigned char *z0;
+      int n;
       if( z==0 ) return;
       z0 = z;
+      assert( argv[0]->enc==SQLITE_UTF8 );
+      n = argv[0]->n;
+      if( n>=8 ){
+        const unsigned char *zLast = z + n - 8;
+        /* Count an ASCII prefix without passing the first NUL. */
+        do{
+          u64 word;
+          memcpy(&word, z, sizeof(word));
+          if( containsNulOrNonAscii(word) ) break;
+          z += 8;
+        }while( z<=zLast );
+      }
       while( 1 /*exit-by-break*/ ){
                       /*  vvvvvv----  See tag-20260418-01 */
         if( (u8)(z[0]-1)<(0x80-1) ){
@@ -331,14 +352,6 @@ static void printfFunc(
     sqlite3_str_appendf(&str, zFormat, &x);
     sqlite3_result_str(context, &str, SQLITE_XFER);
   }
-}
-
-/* Return true if any of the eight bytes in word is NUL or non-ASCII. */
-static SQLITE_INLINE int containsNulOrNonAscii(u64 word){
-  const u64 byteOnes = UINT64_C(0x0101010101010101);
-  const u64 byteHighBits = UINT64_C(0x8080808080808080);
-  /* NUL causes a borrow into a high bit; non-ASCII already has one set. */
-  return ((word | (word - byteOnes)) & byteHighBits)!=0;
 }
 
 /*
