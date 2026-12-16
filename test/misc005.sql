@@ -1360,3 +1360,17 @@ SELECT sub.c, count(*)
  GROUP BY sub.c
 HAVING sub.c='1';
 .check 1|2
+
+# EXPLAIN of a TEMP schema PRAGMA can be the first use of that schema.
+.open :memory:
+.mode list
+.testcase 4080
+EXPLAIN PRAGMA temp.integrity_check;
+.check --glob '*Halt*'
+.testcase 4090
+PRAGMA temp.integrity_check;
+.check ok
+.open :memory:
+.testcase 4100
+EXPLAIN PRAGMA temp.page_size;
+.check --glob '*Halt*'
