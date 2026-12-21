@@ -29,6 +29,8 @@ It carries changes AkiDB-S needs before an upstream release contains them.
 | `5371e3b` | OP_Column record decoding uses the decoded serial type and adjacent column offsets directly in the common record-read path. | Backport of SQLite Fossil `a6a77a6bbae70ed959f796ad68af538d87ac26637b646630f978a012ff3fa418` (Git mirror `2da5f5152a4d240a201b411aec63fa33d56f8ce1`) | None in the commit |
 | `185b052` | FULL JOIN USING keeps its value and comparison affinity: mixed-affinity USING values are accounted for when deciding whether HAVING can move into WHERE, and scalar IN affinity is applied to a register copy so later uses observe the original value. | Backport of SQLite Fossil `703546f2fc74cdbc3df40373194ff0bfc2ec5ee5b97a2878da117c2d10862d4d` (Git mirror `7956863473965fc88dfba2d646e7f9d089e46a5b`) | Tests added to `test/misc005.sql` |
 | `c43bd89` | The bounded ASCII scan is shared for the start offset and length in `substr()`, preserving scalar UTF-8 and NUL handling, so ASCII blocks are skipped during substring length scans. | Backport of SQLite Fossil `a279c41dd90b7dd1b847d3415df0d845262d8a0b257d297b4fb96c379325f506` (Git mirror `cd088eab336c103e80442386ec6e9f44bde06431`) | Tests added to `test/substr.test` |
+| `269b696` | `length()` skips complete ASCII blocks and preserves the existing behavior for NUL and multibyte text. | AkiDB follow-up to `c43bd89` | Boundary and UTF-8 cases in `test/func.test` |
+| `43bca70` | The first `EXPLAIN PRAGMA temp.*` opens the TEMP schema before compiling the statement. | Backport of SQLite Fossil `27f573b8d25fbc071d6fbd5c2c1798e48a5e2183de5974a5a64ed943d8da3252` (Git mirror `aaf3117a069287427f3f0e9dec37e7ce07276c2c`) | Fresh-connection cases in `test/misc005.sql` |
 
 ## Checks
 
